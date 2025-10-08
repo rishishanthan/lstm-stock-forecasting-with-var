@@ -2,8 +2,7 @@
 
 This repository contains an end-to-end, reproducible workflow to **forecast next-day stock closing prices** with a **lightweight LSTM** and to **quantify risk** using **Value-at-Risk (VaR)**. The pipeline covers data ingestion (Yahoo Finance), preprocessing, sequence modeling, calibration of risk, and clear visualizations.
 
-> All results and figures come from the included notebook. Key configuration and metrics are summarized below. :contentReference[oaicite:1]{index=1}
-
+> All results and figures come from the included notebook. Key configuration and metrics are summarized below.
 ---
 
 ## ✨ What’s inside
@@ -23,8 +22,7 @@ This repository contains an end-to-end, reproducible workflow to **forecast next
 - **Field used:** `Close` only (univariate baseline)  
 - **Window:** 60 timesteps (use previous 60 closes to predict next close)  
 - **Scaling:** `MinMaxScaler(feature_range=(0,1))` **fit on train split only**  
-- **Splits:** 70% train, 15% validation, 15% test (preserve order)  :contentReference[oaicite:2]{index=2}
-
+- **Splits:** 70% train, 15% validation, 15% test (preserve order)
 ---
 
 ## 🧠 Model
@@ -40,7 +38,7 @@ This repository contains an end-to-end, reproducible workflow to **forecast next
 - **Epochs:** 50
 - **Batch size:** 64
 - **Early stopping:** patience = 7 on validation loss  
-(The compact single-layer LSTM captures temporal dependencies while remaining fast and stable.) :contentReference[oaicite:3]{index=3}
+(The compact single-layer LSTM captures temporal dependencies while remaining fast and stable.)
 
 ---
 
@@ -58,7 +56,7 @@ This repository contains an end-to-end, reproducible workflow to **forecast next
 Notes:
 - RMSE \~ \$1 is within a typical single-day swing.  
 - MAPE < 3% is strong for daily close forecasting.  
-- VaR aligns with the empirical 95% tail of returns, indicating good risk calibration. :contentReference[oaicite:4]{index=4}
+- VaR aligns with the empirical 95% tail of returns, indicating good risk calibration.
 
 ---
 
@@ -66,6 +64,16 @@ Notes:
 
 - The LSTM captures **short-term mean-reversion** and **volatility** structure reasonably well; noise bounds ultimate accuracy.  
 - **Direction edge** is modest; **transaction costs** could erase profits without strategy design.  
-- Extending inputs (volume, technical indicators, exogenous signals like **news** or **macro**) and **ensembling** could improve robustness. :contentReference[oaicite:5]{index=5}
+- Extending inputs (volume, technical indicators, exogenous signals like **news** or **macro**) and **ensembling** could improve robustness.
 
 ---
+
+## requirements
+torch==2.4.1
+numpy==2.1.3
+pandas==2.2.3
+matplotlib==3.9.3
+seaborn==0.13.2
+scikit-learn==1.5.2
+yfinance==0.2.44
+tqdm==4.66.5

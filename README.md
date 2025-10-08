@@ -69,6 +69,7 @@ Notes:
 ---
 
 ## requirements
+```text
 torch==2.4.1
 numpy==2.1.3
 pandas==2.2.3
@@ -77,3 +78,4 @@ seaborn==0.13.2
 scikit-learn==1.5.2
 yfinance==0.2.44
 tqdm==4.66.5
+```

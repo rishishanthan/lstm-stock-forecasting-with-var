@@ -1,81 +1,47 @@
-# LSTM Stock Forecasting with Value-at-Risk (VaR)
+# LSTM Stock Forecasting with Value-at-Risk (PyTorch)
 
-This repository contains an end-to-end, reproducible workflow to **forecast next-day stock closing prices** with a **lightweight LSTM** and to **quantify risk** using **Value-at-Risk (VaR)**. The pipeline covers data ingestion (Yahoo Finance), preprocessing, sequence modeling, calibration of risk, and clear visualizations.
+Next-day closing-price forecasting for Dropbox (**DBX**) with a very small LSTM, plus a one-day 95% Value-at-Risk estimate from the forecasts.
 
-> All results and figures come from the included notebook. Key configuration and metrics are summarized below.
----
-
-## ✨ What’s inside
-- **From-scratch PyTorch LSTM** (single layer, ~15k params) for daily forecasting  
-- **Risk layer:** **1-day VaR (95%)** from empirical returns for intuitive downside risk  
-- **Clean splits:** chronological **70/15/15** train/val/test  
-- **Visuals:** train/test predictions (rescaled to \$), error curves, VaR overlay  
-- **Reproducibility:** fixed scaler fit on train only, early stopping, saved weights
-
----
-
-## 📈 Data & Preprocessing
-
-- **Source:** Yahoo Finance via `yfinance`  
-- **Ticker:** Dropbox (**DBX**)  
-- **Date range:** `2015-01-01` → `2025-06-30`  
-- **Field used:** `Close` only (univariate baseline)  
-- **Window:** 60 timesteps (use previous 60 closes to predict next close)  
-- **Scaling:** `MinMaxScaler(feature_range=(0,1))` **fit on train split only**  
-- **Splits:** 70% train, 15% validation, 15% test (preserve order)
----
-
-## 🧠 Model
-
-**Architecture**
-- Input: sequence length **60**, features **1**
-- **LSTM(hidden_size=50, batch_first=True, dropout=0.2)**
-- **FC(50 → 1)**
-
-**Training**
-- **Loss:** MSE
-- **Optimizer:** Adam (lr=1e-3)
-- **Epochs:** 50
-- **Batch size:** 64
-- **Early stopping:** patience = 7 on validation loss  
-(The compact single-layer LSTM captures temporal dependencies while remaining fast and stable.)
-
----
-
-## 📊 Results (Test set)
+## Results (test set: last 5% of days)
 
 | Metric | Value |
-|---|---:|
-| **RMSE** | **0.708** |
-| **MAE**  | **0.433** |
-| **MAPE** | **1.51%** |
-| **R²**   | **0.908** |
-| **Directional Accuracy** | ~**55–60%** |
-| **1-day VaR (95%)** | **2.82%** (≈ **\$0.75** on a **\$26.47** position) |
+|---|---|
+| RMSE | $0.708 |
+| MAE | $0.433 |
+| MAPE | 1.51% |
+| R² | 0.908 |
+| 1-day VaR (95%) | 2.82% (about $0.75 on a $26.47 position) |
 
-Notes:
-- RMSE \~ \$1 is within a typical single-day swing.  
-- MAPE < 3% is strong for daily close forecasting.  
-- VaR aligns with the empirical 95% tail of returns, indicating good risk calibration.
+**How to read these numbers.** Daily closing prices are highly autocorrelated, so a model that predicts "tomorrow equals today" already scores a low MAPE and a high R². The useful next comparison is against that naive baseline, and against direction-of-move accuracy, which this notebook does not compute yet.
 
----
+## Data
 
-## 🔎 Discussion
+- Daily DBX prices from Yahoo Finance through `yfinance`, requested from 2000-01-01 to 2025-04-01. The data starts at Dropbox's 2018 IPO and is saved in `DBX.csv`.
+- Feature: closing price only (univariate).
+- Lookback window: the previous **7** closes predict the next close.
+- Scaling: `MinMaxScaler` to the range [-1, 1].
+- Split: chronological, first 95% for training (1,670 samples) and last 5% for testing.
 
-- The LSTM captures **short-term mean-reversion** and **volatility** structure reasonably well; noise bounds ultimate accuracy.  
-- **Direction edge** is modest; **transaction costs** could erase profits without strategy design.  
-- Extending inputs (volume, technical indicators, exogenous signals like **news** or **macro**) and **ensembling** could improve robustness.
+## Model and training
 
----
+- `nn.LSTM` (input size 1, **hidden size 4**, 1 layer) followed by a linear layer. About 117 parameters in total.
+- MSE loss, Adam (learning rate 1e-3), batch size 16, 100 epochs.
+- Trained weights are saved in `lstm_stock_model.pt`.
 
-## requirements
-```text
-torch==2.4.1
-numpy==2.1.3
-pandas==2.2.3
-matplotlib==3.9.3
-seaborn==0.13.2
-scikit-learn==1.5.2
-yfinance==0.2.44
-tqdm==4.66.5
+## Value-at-Risk
+
+The VaR is the 5th percentile of the day-to-day returns implied by the **predicted** test-set prices, expressed as a percentage and in dollars at the last predicted close. A risk estimate would normally use actual historical returns, so treat this figure as a description of the forecast path, not a calibrated risk number.
+
+## Known limitations and next steps
+
+- **Scaler fit before the split.** The scaler sees the full series, including the test period. Fit it on training data only.
+- **No separate validation set.** The per-epoch "validation" loss is computed on the test split. Add a validation slice for model selection.
+- **No naive baseline.** Report the persistence model (tomorrow = today) and directional accuracy next to the LSTM.
+- **Empirical VaR.** Compute VaR from actual returns and backtest exceedances.
+
+## How to run
+
+```bash
+pip install torch yfinance scikit-learn pandas numpy matplotlib
+jupyter notebook lstm_stock_forecasting_with_var.ipynb
 ```
